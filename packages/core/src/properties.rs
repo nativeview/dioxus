@@ -151,11 +151,29 @@ where
     F: Fn(P) -> Element + Clone + 'static,
 {
     fn rebuild(&self, props: P) -> Element {
-        subsecond::HotFn::current(self.clone()).call((props,))
+        #[cfg(feature = "subsecond")]
+        {
+            subsecond::HotFn::current(self.clone()).call((props,))
+        }
+        #[cfg(not(feature = "subsecond"))]
+        {
+            (self)(props)
+        }
     }
 
     fn fn_ptr(&self) -> usize {
-        subsecond::HotFn::current(self.clone()).ptr_address().0 as usize
+        #[cfg(feature = "subsecond")]
+        {
+            subsecond::HotFn::current(self.clone()).ptr_address().0 as usize
+        }
+        #[cfg(not(feature = "subsecond"))]
+        {
+            if core::mem::size_of::<F>() == core::mem::size_of::<fn()>() {
+                unsafe { core::mem::transmute_copy::<F, usize>(self) }
+            } else {
+                <Self as ComponentFunction<P>>::rebuild as *const () as usize
+            }
+        }
     }
 }
 
@@ -165,12 +183,30 @@ impl<F> ComponentFunction<(), EmptyMarker> for F
 where
     F: Fn() -> Element + Clone + 'static,
 {
-    fn rebuild(&self, props: ()) -> Element {
-        subsecond::HotFn::current(self.clone()).call(props)
+    fn rebuild(&self, _props: ()) -> Element {
+        #[cfg(feature = "subsecond")]
+        {
+            subsecond::HotFn::current(self.clone()).call(_props)
+        }
+        #[cfg(not(feature = "subsecond"))]
+        {
+            (self)()
+        }
     }
 
     fn fn_ptr(&self) -> usize {
-        subsecond::HotFn::current(self.clone()).ptr_address().0 as usize
+        #[cfg(feature = "subsecond")]
+        {
+            subsecond::HotFn::current(self.clone()).ptr_address().0 as usize
+        }
+        #[cfg(not(feature = "subsecond"))]
+        {
+            if core::mem::size_of::<F>() == core::mem::size_of::<fn()>() {
+                unsafe { core::mem::transmute_copy::<F, usize>(self) }
+            } else {
+                <Self as ComponentFunction<(), EmptyMarker>>::rebuild as *const () as usize
+            }
+        }
     }
 }
 

@@ -378,7 +378,8 @@ impl Scope {
         }
 
         // If we're in dev mode, we allow swapping hook values if the hook was initialized at this index
-        if cfg!(debug_assertions) && unsafe { subsecond::get_jump_table().is_some() } {
+        #[cfg(all(debug_assertions, feature = "subsecond"))]
+        if unsafe { subsecond::get_jump_table().is_some() } {
             hooks[cur_hook] = Box::new(value.clone());
             return value;
         }
